@@ -3,13 +3,15 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Health Dashboard API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: entries
+    description: Health entry operations
 paths:
   /healthz:
     get:
@@ -24,6 +26,131 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /health/summary:
+    get:
+      operationId: getHealthSummary
+      tags: [entries]
+      summary: Get health summary stats
+      description: Returns aggregated health metrics overview
+      responses:
+        "200":
+          description: Health summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthSummary"
+
+  /health/trends:
+    get:
+      operationId: getHealthTrends
+      tags: [entries]
+      summary: Get health trends over time
+      description: Returns daily aggregated health data for charts
+      parameters:
+        - name: days
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 30
+          description: Number of days to include
+      responses:
+        "200":
+          description: List of daily trend data points
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/HealthTrend"
+
+  /health/entries:
+    get:
+      operationId: getHealthEntries
+      tags: [entries]
+      summary: List health entries
+      description: Returns paginated health log entries
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 50
+        - name: offset
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 0
+      responses:
+        "200":
+          description: List of health entries
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/HealthEntry"
+    post:
+      operationId: createHealthEntry
+      tags: [entries]
+      summary: Create a health entry
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateHealthEntry"
+      responses:
+        "201":
+          description: Created entry
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthEntry"
+
+  /health/entries/{id}:
+    put:
+      operationId: updateHealthEntry
+      tags: [entries]
+      summary: Update a health entry
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateHealthEntry"
+      responses:
+        "200":
+          description: Updated entry
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthEntry"
+        "404":
+          description: Not found
+    delete:
+      operationId: deleteHealthEntry
+      tags: [entries]
+      summary: Delete a health entry
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Deleted
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +161,128 @@ components:
       required:
         - status
 
+    HealthSummary:
+      type: object
+      properties:
+        totalEntries:
+          type: integer
+        avgSteps:
+          type: ["number", "null"]
+        avgHeartRate:
+          type: ["number", "null"]
+        avgSleepHours:
+          type: ["number", "null"]
+        avgCaloriesBurned:
+          type: ["number", "null"]
+        latestWeightKg:
+          type: ["number", "null"]
+        bestStepsDay:
+          type: ["string", "null"]
+        bestStepsCount:
+          type: ["number", "null"]
+      required:
+        - totalEntries
+        - avgSteps
+        - avgHeartRate
+        - avgSleepHours
+        - avgCaloriesBurned
+        - latestWeightKg
+        - bestStepsDay
+        - bestStepsCount
+
+    HealthTrend:
+      type: object
+      properties:
+        date:
+          type: string
+        steps:
+          type: ["number", "null"]
+        heartRate:
+          type: ["number", "null"]
+        sleepHours:
+          type: ["number", "null"]
+        caloriesBurned:
+          type: ["number", "null"]
+        weightKg:
+          type: ["number", "null"]
+      required:
+        - date
+        - steps
+        - heartRate
+        - sleepHours
+        - caloriesBurned
+        - weightKg
+
+    HealthEntry:
+      type: object
+      properties:
+        id:
+          type: integer
+        date:
+          type: string
+        steps:
+          type: ["integer", "null"]
+        heartRateAvg:
+          type: ["number", "null"]
+        heartRateMin:
+          type: ["number", "null"]
+        heartRateMax:
+          type: ["number", "null"]
+        sleepHours:
+          type: ["number", "null"]
+        sleepQuality:
+          type: ["integer", "null"]
+          description: Sleep quality rating 1-10
+        caloriesBurned:
+          type: ["integer", "null"]
+        caloriesIntake:
+          type: ["integer", "null"]
+        weightKg:
+          type: ["number", "null"]
+        notes:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+      required:
+        - id
+        - date
+        - steps
+        - heartRateAvg
+        - heartRateMin
+        - heartRateMax
+        - sleepHours
+        - sleepQuality
+        - caloriesBurned
+        - caloriesIntake
+        - weightKg
+        - notes
+        - createdAt
+
+    CreateHealthEntry:
+      type: object
+      properties:
+        date:
+          type: string
+          description: ISO date string (YYYY-MM-DD)
+        steps:
+          type: ["integer", "null"]
+        heartRateAvg:
+          type: ["number", "null"]
+        heartRateMin:
+          type: ["number", "null"]
+        heartRateMax:
+          type: ["number", "null"]
+        sleepHours:
+          type: ["number", "null"]
+        sleepQuality:
+          type: ["integer", "null"]
+        caloriesBurned:
+          type: ["integer", "null"]
+        caloriesIntake:
+          type: ["integer", "null"]
+        weightKg:
+          type: ["number", "null"]
+        notes:
+          type: ["string", "null"]
+      required:
+        - date
